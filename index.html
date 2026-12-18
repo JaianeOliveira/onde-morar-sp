@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Onde morar em SP: compare os bairros de São Paulo</title>
+<meta name="description" content="Mapa que compara os 96 bairros de São Paulo em segurança, transporte, cultura, polos de emprego, comércio, alagamento e áreas verdes, com prioridades ajustáveis.">
+<style>
+:root {
+  color-scheme: light dark;
+  --font-anthropic-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-anthropic-serif: Georgia, "Times New Roman", serif;
+  --cds-font-size-caption: 13px; --cds-font-size-body: 15px; --cds-font-size-heading: 18px; --cds-font-size-title: 28px;
+  --cds-font-weight-medium: 600;
+  --cds-gap-xs: 4px; --cds-gap-sm: 8px; --cds-gap-md: 12px; --cds-gap-lg: 20px; --cds-gap-xl: 32px;
+  --cds-pad-xs: 4px; --cds-pad-sm: 8px; --cds-pad-md: 14px; --cds-pad-lg: 20px; --cds-pad-xl: 32px;
+  --cds-radius: 10px;
+  --color-fg: #1d1d1b; --color-fg-muted: #5f5e5a; --color-bg: #faf9f5; --color-panel: #ffffff; --color-border-line: #e3e1d9;
+  --cds-surface-popover: #ffffff; --cds-border: #d8d6cd; --cds-shadow-popover: 0 6px 24px rgba(0,0,0,.12); --cds-text-secondary: #6b6a65;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-fg: #ecebe6; --color-fg-muted: #a8a69e; --color-bg: #1c1c1a; --color-panel: #262624; --color-border-line: #3a3936;
+    --cds-surface-popover: #2c2c29; --cds-border: #45443f; --cds-shadow-popover: 0 6px 24px rgba(0,0,0,.5); --cds-text-secondary: #a8a69e;
+  }
+}
+html, body { margin: 0; background: var(--color-bg); color: var(--color-fg); font-family: var(--font-anthropic-sans); font-size: var(--cds-font-size-body); line-height: 1.45; }
+#dash-root { padding: 0 clamp(16px, 4vw, 40px) 40px; }
+.dash-skeleton { color: transparent; background: var(--color-border-line); border-radius: 4px; }
+[hidden] { display: none !important; }
+.dash-select { font: inherit; font-size: var(--cds-font-size-body); padding: 6px 10px; border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); background-color: var(--color-panel); color: var(--color-fg); }
+.dash-select:disabled { opacity: .5; }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+<script src="runtime.js"></script>
+</head>
+<body>
+<div id="dash-root">
+<style>
+.mz { font-family: var(--font-anthropic-sans); color: var(--color-fg); display: flex; flex-direction: column; gap: var(--cds-gap-lg); }
+.mz h1 { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); margin: 0; }
+.mz h2 { font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); margin: 0 0 var(--cds-gap-sm); }
+.mz-lead { margin: var(--cds-gap-xs) 0 0; color: var(--color-fg-muted); max-width: 70ch; }
+.mz-controls { display: flex; flex-wrap: wrap; gap: var(--cds-gap-md); align-items: center; }
+.mz-seg { display: inline-flex; border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); overflow: hidden; }
+.mz-seg button { font: inherit; border: 0; background: transparent; color: var(--color-fg); padding: 6px 14px; cursor: pointer; }
+.mz-seg button[aria-pressed="true"] { background: var(--color-fg); color: var(--color-bg); }
+.mz-seg button:focus-visible { outline: 2px solid var(--color-fg); outline-offset: -2px; }
+.mz-check { display: inline-flex; gap: 6px; align-items: center; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.mz-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: var(--cds-gap-lg); align-items: start; }
+.mz-card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); min-width: 0; }
+.mz-mapwrap { position: relative; min-height: 420px; }
+.mz-map { position: relative; }
+.mz-map svg { display: block; width: 100%; height: auto; }
+.mz-map path.area { cursor: pointer; stroke: var(--color-bg); stroke-width: 0.6; }
+.mz-map path.area.dim { opacity: 0.15; }
+.mz-map path.sel { fill: none; stroke: var(--color-fg); stroke-width: 2.5; pointer-events: none; }
+.mz-map path.overlay { fill: none; stroke: var(--color-fg); stroke-opacity: 0.55; stroke-width: 0.7; pointer-events: none; }
+.mz-tip { position: absolute; pointer-events: none; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); box-shadow: var(--cds-shadow-popover); border-radius: var(--cds-radius); padding: 6px 10px; font-size: var(--cds-font-size-caption); white-space: nowrap; z-index: 2; }
+.mz-tip b { font-variant-numeric: tabular-nums; }
+.mz-legend { margin-top: var(--cds-gap-sm); font-size: var(--cds-font-size-caption); color: var(--cds-text-secondary); }
+.mz-legend .bar { height: 10px; border-radius: 3px; background: linear-gradient(90deg,#a50026,#d73027,#f46d43,#fdae61,#fee090,#ffffbf,#e0f3f8,#abd9e9,#74add1,#4575b4,#313695); }
+.mz-legend .ticks { display: flex; justify-content: space-between; margin-top: 2px; }
+.mz-side { display: flex; flex-direction: column; gap: var(--cds-gap-lg); }
+.mz-big { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: 44px; line-height: 1; font-variant-numeric: tabular-nums; }
+.mz-sub { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+.mz-dl { display: grid; grid-template-columns: 1fr auto; gap: 6px var(--cds-gap-md); margin: var(--cds-gap-md) 0 0; font-size: var(--cds-font-size-body); }
+.mz-dl dt { color: var(--color-fg-muted); }
+.mz-dl dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.mz-dl .med { color: var(--cds-text-secondary); font-size: var(--cds-font-size-caption); }
+.mz-tablewrap { max-height: 520px; overflow: auto; }
+.mz table { width: 100%; border-collapse: collapse; font-size: var(--cds-font-size-body); }
+.mz th, .mz td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--color-border-line); }
+.mz th { position: sticky; top: 0; background: var(--color-panel); font-weight: var(--cds-font-weight-medium); color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+.mz td.n, .mz th.n { text-align: right; font-variant-numeric: tabular-nums; }
+.mz tbody tr { cursor: pointer; }
+.mz tbody tr:hover { background: var(--color-bg); }
+.mz tbody tr.on { outline: 2px solid var(--color-fg); outline-offset: -2px; }
+.mz-pill { display: inline-block; min-width: 2.6em; text-align: center; border-radius: 999px; padding: 1px 6px; font-variant-numeric: tabular-nums; color: #111; }
+.mz-zonas svg { display: block; width: 100%; }
+.mz-zonas text { font-size: var(--cds-font-size-caption); fill: var(--cds-text-secondary); }
+.mz-zonas text.v { fill: var(--color-fg); font-variant-numeric: tabular-nums; }
+.mz details { font-size: var(--cds-font-size-body); color: var(--color-fg-muted); }
+.mz details summary { cursor: pointer; color: var(--color-fg); }
+.mz details li { margin: 4px 0; }
+.mz-row:not([hidden]) { display: flex; align-items: baseline; gap: 10px; }
+.mz-pesos { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); }
+.mz-imps { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: var(--cds-gap-md) var(--cds-gap-lg); margin-top: var(--cds-gap-md); }
+.mz-imp { display: grid; gap: 6px; }
+.mz-imp-txt b { display: block; font-weight: var(--cds-font-weight-medium); }
+.mz-imp-txt span { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.mz-imp-btns { display: flex; border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); overflow: hidden; }
+.mz-imp-btns button { flex: 1; font: inherit; font-size: var(--cds-font-size-caption); border: 0; border-left: 1px solid var(--color-border-line); background: transparent; color: var(--color-fg); padding: 6px 4px; cursor: pointer; }
+.mz-imp-btns button:first-child { border-left: 0; }
+.mz-imp-btns button[aria-pressed="true"] { background: var(--color-fg); color: var(--color-bg); }
+.mz-imp-btns button:focus-visible { outline: 2px solid var(--color-fg); outline-offset: -2px; }
+.mz-imp-pct { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.mz-imp-pct b { color: var(--color-fg); font-variant-numeric: tabular-nums; }
+.mz-sub-imps { margin-top: var(--cds-gap-lg); }
+.mz-sub-imps summary { cursor: pointer; font-weight: var(--cds-font-weight-medium); }
+.mz-btn { font: inherit; font-size: var(--cds-font-size-caption); border: 1px solid var(--color-border-line); background: transparent; color: var(--color-fg); border-radius: var(--cds-radius); padding: 4px 10px; cursor: pointer; margin-top: var(--cds-gap-md); }
+.mz-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: var(--cds-gap-sm); margin-top: var(--cds-gap-md); }
+.mz-tiles div { border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: 8px; }
+.mz-tiles .lbl { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.mz-tiles .val { font-family: var(--font-anthropic-serif); font-size: 24px; font-variant-numeric: tabular-nums; }
+.mz-tiles .fin { grid-column: span 2; }
+.mz-tiles .fin .val { font-size: 34px; }
+.mz-dl h3 { grid-column: 1 / -1; margin: var(--cds-gap-sm) 0 0; font-size: var(--cds-font-size-caption); font-weight: var(--cds-font-weight-medium); text-transform: uppercase; letter-spacing: .04em; color: var(--color-fg-muted); }
+.mz-left { display: flex; flex-direction: column; gap: var(--cds-gap-lg); min-width: 0; }
+#interno { padding: var(--cds-pad-md); }
+#interno h2 { font-size: var(--cds-font-size-body); }
+#interno .mz-legend { margin-top: 6px; }
+.mz-int-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--cds-gap-sm) var(--cds-gap-md); }
+.mz-intbox { position: relative; height: clamp(220px, 26vw, 320px); }
+.mz-intmap { position: absolute; inset: 0; }
+.mz-intbox .msg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 24px; margin: 0; border: 1px dashed var(--color-border-line); border-radius: var(--cds-radius); }
+.mz-intbox .msg[hidden] { display: none; }
+.mz-intmap svg { display: block; width: 100%; height: 100%; }
+.mz-intmap rect.q { stroke: none; }
+.mz-intmap path.borda { fill: none; stroke: var(--color-fg); stroke-width: 1.5; }
+.mz-intmap circle.est { fill: var(--color-bg); stroke: var(--color-fg); stroke-width: 1.5; }
+.mz-intmap rect.hl { fill: none; stroke: var(--color-fg); stroke-width: 2; pointer-events: none; }
+.mz-tb-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--cds-gap-sm) var(--cds-gap-md); margin: 0 0 var(--cds-gap-sm); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.mz-tb-bar .mz-btn { margin-top: 0; }
+.mz-tb-bar .mz-btn:disabled { opacity: .45; cursor: default; }
+.mz th[data-field] { cursor: pointer; user-select: none; white-space: nowrap; }
+.mz th[data-field]:hover { color: var(--color-fg); }
+.mz th[aria-sort="ascending"]::after { content: " ▲"; font-size: 9px; }
+.mz th[aria-sort="descending"]::after { content: " ▼"; font-size: 9px; }
+.mz th.ck, .mz td.ck { width: 28px; padding-right: 0; }
+.mz td.ck input, .mz th.ck input { cursor: pointer; accent-color: var(--color-fg); }
+.mz tbody tr.marcada { background: var(--color-bg); }
+.mz-map path.area.baixa { opacity: 0.55; }
+.mz-map path.hach { pointer-events: none; }
+.mz-legend .hach-ex { display: inline-block; width: 18px; height: 10px; vertical-align: middle; margin-right: 4px; border: 1px solid var(--color-border-line); background: repeating-linear-gradient(45deg, transparent 0 3px, var(--color-fg-muted) 3px 4px); opacity: .8; }
+
+/* layout de site */
+.mz { max-width: 1180px; margin: 0 auto; gap: 56px; }
+.mz-nav { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 24px; padding: 14px 0; background: var(--color-bg); border-bottom: 1px solid var(--color-border-line); }
+.mz-nav .marca { font-family: var(--font-anthropic-serif); font-size: 20px; letter-spacing: -.01em; }
+.mz-nav .links { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+.mz-nav .links button { font: inherit; font-size: var(--cds-font-size-body); background: none; border: 0; padding: 4px 0; color: var(--color-fg-muted); cursor: pointer; }
+.mz-nav .links button:hover, .mz-nav .links button:focus-visible { color: var(--color-fg); }
+.mz-hero { padding: 24px 0 8px; display: grid; gap: 18px; }
+.mz-hero .eyebrow { font-size: var(--cds-font-size-caption); text-transform: uppercase; letter-spacing: .08em; color: var(--color-fg-muted); }
+.mz .mz-hero h1 { font-size: clamp(34px, 5.2vw, 60px); line-height: 1.05; letter-spacing: -.02em; max-width: 18ch; }
+.mz-hero .sub { font-size: clamp(17px, 1.6vw, 20px); line-height: 1.5; color: var(--color-fg-muted); max-width: 62ch; margin: 0; }
+.mz-hero .mz-lead { font-size: clamp(16px, 1.4vw, 18px); color: var(--color-fg); max-width: 70ch; margin: 0; padding: 16px 20px; border-left: 3px solid var(--color-fg); background: var(--color-panel); border-radius: 0 var(--cds-radius) var(--cds-radius) 0; }
+.mz-hero .fontes { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.mz-sec { display: grid; gap: 20px; scroll-margin-top: 72px; }
+.mz-sec-head { display: grid; gap: 6px; }
+.mz-sec-head .num { font-size: var(--cds-font-size-caption); text-transform: uppercase; letter-spacing: .08em; color: var(--color-fg-muted); }
+.mz .mz-sec-head h2 { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: clamp(26px, 3vw, 34px); letter-spacing: -.01em; margin: 0; }
+.mz-sec-head p { margin: 0; color: var(--color-fg-muted); max-width: 70ch; }
+.mz-pesos { padding: 24px; }
+.mz-metodo-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 16px 32px; }
+.mz-metodo-grid div { font-size: var(--cds-font-size-body); color: var(--color-fg-muted); line-height: 1.55; }
+.mz-metodo-grid b { color: var(--color-fg); display: block; margin-bottom: 2px; }
+.mz-footer { border-top: 1px solid var(--color-border-line); padding: 24px 0 8px; display: grid; gap: 10px; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.mz-footer ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
+@media print { .mz-nav { position: static; } }
+</style>
+
+<div class="mz">
+  <nav class="mz-nav" aria-label="Seções">
+    <span class="marca">Onde morar em SP</span>
+    <div class="links">
+      <button type="button" data-ir="pesos">Prioridades</button>
+      <button type="button" data-ir="sec-mapa">Mapa</button>
+      <button type="button" data-ir="ranking-sec">Ranking</button>
+      <button type="button" data-ir="metodo">Como calculamos</button>
+    </div>
+  </nav>
+
+  <header class="mz-hero" id="topo">
+    <div class="eyebrow">São Paulo · 96 bairros · dados de dezembro de 2026</div>
+    <h1 id="titulo">Qual bairro de São Paulo combina com você?</h1>
+    <p class="sub">Um mapa que compara os bairros da cidade em segurança, transporte, cultura, acesso a polos de emprego de tecnologia, comércio, alagamento e áreas verdes. Diga o que importa para você e veja o ranking mudar.</p>
+    <p class="mz-lead" id="resumo" data-read lang="pt-BR">Com as prioridades marcadas abaixo, os bairros mais bem colocados são <b data-draw="r-top1" data-source="resumo_final" data-field="top1" data-row="0" class="dash-skeleton">—</b> (<span data-draw="r-top1-nota" data-source="resumo_final" data-field="top1_nota" data-row="0" class="dash-skeleton">—</span>), <b data-draw="r-top2" data-source="resumo_final" data-field="top2" data-row="0" class="dash-skeleton">—</b> (<span data-draw="r-top2-nota" data-source="resumo_final" data-field="top2_nota" data-row="0" class="dash-skeleton">—</span>) e <b data-draw="r-top3" data-source="resumo_final" data-field="top3" data-row="0" class="dash-skeleton">—</b> (<span data-draw="r-top3-nota" data-source="resumo_final" data-field="top3_nota" data-row="0" class="dash-skeleton">—</span>).</p>
+    <div class="fontes">Dados abertos da Secretaria da Segurança Pública (SSP-SP), da Prefeitura (GeoSampa), do Metrô (Pesquisa Origem e Destino 2023) e do IBGE (Censo 2022). Cada nota vai de 0 a 10 e compara os bairros entre si.</div>
+  </header>
+
+  <section class="mz-sec" id="pesos">
+    <div class="mz-sec-head">
+      <span class="num">1 · Prioridades</span>
+      <h2>O que importa para você?</h2>
+      <p>Marque o quanto cada coisa pesa na sua escolha. A nota final de cada bairro é a média das notas, contando mais o que você marcar como mais importante.</p>
+    </div>
+    <div class="mz-pesos">
+    <div class="mz-imps">
+      <div class="mz-imp">
+        <div class="mz-imp-txt"><b>Segurança</b><span>Poucos roubos, furtos e crimes violentos</span></div>
+        <div class="mz-imp-btns" role="group" aria-label="Quanto importa: Segurança"><button type="button" data-p="i_seg" data-v="0" aria-pressed="false">Não importa</button><button type="button" data-p="i_seg" data-v="1" aria-pressed="false">Pouco</button><button type="button" data-p="i_seg" data-v="2" aria-pressed="false">Importa</button><button type="button" data-p="i_seg" data-v="3" aria-pressed="false">Muito</button></div>
+        <div class="mz-imp-pct">vale <b data-draw="pct" data-p="i_seg">—</b> da nota</div>
+      </div>
+      <div class="mz-imp">
+        <div class="mz-imp-txt"><b>Transporte perto de casa</b><span>Estação de metrô ou trem a uma caminhada e corredor de ônibus por perto</span></div>
+        <div class="mz-imp-btns" role="group" aria-label="Quanto importa: Transporte perto de casa"><button type="button" data-p="i_mob" data-v="0" aria-pressed="false">Não importa</button><button type="button" data-p="i_mob" data-v="1" aria-pressed="false">Pouco</button><button type="button" data-p="i_mob" data-v="2" aria-pressed="false">Importa</button><button type="button" data-p="i_mob" data-v="3" aria-pressed="false">Muito</button></div>
+        <div class="mz-imp-pct">vale <b data-draw="pct" data-p="i_mob">—</b> da nota</div>
+      </div>
+      <div class="mz-imp">
+        <div class="mz-imp-txt"><b>Acesso à cultura</b><span>Museus, teatros, cinemas e centros culturais perto, de transporte</span></div>
+        <div class="mz-imp-btns" role="group" aria-label="Quanto importa: Acesso à cultura"><button type="button" data-p="i_cult" data-v="0" aria-pressed="false">Não importa</button><button type="button" data-p="i_cult" data-v="1" aria-pressed="false">Pouco</button><button type="button" data-p="i_cult" data-v="2" aria-pressed="false">Importa</button><button type="button" data-p="i_cult" data-v="3" aria-pressed="false">Muito</button></div>
+        <div class="mz-imp-pct">vale <b data-draw="pct" data-p="i_cult">—</b> da nota</div>
+      </div>
+      <div class="mz-imp">
+        <div class="mz-imp-txt"><b>Perto dos polos de tecnologia</b><span>Tempo até Faria Lima, Vila Olímpia, Berrini, Pinheiros e Paulista</span></div>
+        <div class="mz-imp-btns" role="group" aria-label="Quanto importa: Perto dos polos de tecnologia"><button type="button" data-p="i_emp" data-v="0" aria-pressed="false">Não importa</button><button type="button" data-p="i_emp" data-v="1" aria-pressed="false">Pouco</button><button type="button" data-p="i_emp" data-v="2" aria-pressed="false">Importa</button><button type="button" data-p="i_emp" data-v="3" aria-pressed="false">Muito</button></div>
+        <div class="mz-imp-pct">vale <b data-draw="pct" data-p="i_emp">—</b> da nota</div>
+      </div>
+      <div class="mz-imp">
+        <div class="mz-imp-txt"><b>Bairro com movimento</b><span>Comércio e serviços no dia a dia, não só casas</span></div>
+        <div class="mz-imp-btns" role="group" aria-label="Quanto importa: Bairro com movimento"><button type="button" data-p="i_com" data-v="0" aria-pressed="false">Não importa</button><button type="button" data-p="i_com" data-v="1" aria-pressed="false">Pouco</button><button type="button" data-p="i_com" data-v="2" aria-pressed="false">Importa</button><button type="button" data-p="i_com" data-v="3" aria-pressed="false">Muito</button></div>
+        <div class="mz-imp-pct">vale <b data-draw="pct" data-p="i_com">—</b> da nota</div>
+      </div>
+      <div class="mz-imp">
+        <div class="mz-imp-txt"><b>Não alagar</b><span>Poucos registros de alagamento e inundação</span></div>
+        <div class="mz-imp-btns" role="group" aria-label="Quanto importa: Não alagar"><button type="button" data-p="i_alag" data-v="0" aria-pressed="false">Não importa</button><button type="button" data-p="i_alag" data-v="1" aria-pressed="false">Pouco</button><button type="button" data-p="i_alag" data-v="2" aria-pressed="false">Importa</button><button type="button" data-p="i_alag" data-v="3" aria-pressed="false">Muito</button></div>
+        <div class="mz-imp-pct">vale <b data-draw="pct" data-p="i_alag">—</b> da nota</div>
+      </div>
+      <div class="mz-imp">
+        <div class="mz-imp-txt"><b>Parques e verde</b><span>Parques e praças a uma caminhada</span></div>
+        <div class="mz-imp-btns" role="group" aria-label="Quanto importa: Parques e verde"><button type="button" data-p="i_parq" data-v="0" aria-pressed="false">Não importa</button><button type="button" data-p="i_parq" data-v="1" aria-pressed="false">Pouco</button><button type="button" data-p="i_parq" data-v="2" aria-pressed="false">Importa</button><button type="button" data-p="i_parq" data-v="3" aria-pressed="false">Muito</button></div>
+        <div class="mz-imp-pct">vale <b data-draw="pct" data-p="i_parq">—</b> da nota</div>
+      </div>
+    </div>
+    <details class="mz-sub-imps">
+      <summary>Detalhar a segurança</summary>
+      <p class="mz-sub" style="margin:var(--cds-gap-sm) 0 0">A nota de segurança junta estes cinco tipos de crime. Marque quais pesam mais para você.</p>
+      <div class="mz-imps">
+      <div class="mz-imp">
+        <div class="mz-imp-txt"><b>Roubos</b><span>Com ameaça ou violência, a qualquer hora</span></div>
+        <div class="mz-imp-btns" role="group" aria-label="Quanto importa: Roubos"><button type="button" data-p="j_roubo" data-v="0" aria-pressed="false">Não importa</button><button type="button" data-p="j_roubo" data-v="1" aria-pressed="false">Pouco</button><button type="button" data-p="j_roubo" data-v="2" aria-pressed="false">Importa</button><button type="button" data-p="j_roubo" data-v="3" aria-pressed="false">Muito</button></div>
+        <div class="mz-imp-pct">vale <b data-draw="pct" data-p="j_roubo">—</b> da nota</div>
+      </div>
+      <div class="mz-imp">
+        <div class="mz-imp-txt"><b>Roubos a pedestre à noite</b><span>Na rua, das 18h às 6h</span></div>
+        <div class="mz-imp-btns" role="group" aria-label="Quanto importa: Roubos a pedestre à noite"><button type="button" data-p="j_noite" data-v="0" aria-pressed="false">Não importa</button><button type="button" data-p="j_noite" data-v="1" aria-pressed="false">Pouco</button><button type="button" data-p="j_noite" data-v="2" aria-pressed="false">Importa</button><button type="button" data-p="j_noite" data-v="3" aria-pressed="false">Muito</button></div>
+        <div class="mz-imp-pct">vale <b data-draw="pct" data-p="j_noite">—</b> da nota</div>
+      </div>
+      <div class="mz-imp">
+        <div class="mz-imp-txt"><b>Mortes violentas</b><span>Homicídio, latrocínio e lesão seguida de morte</span></div>
+        <div class="mz-imp-btns" role="group" aria-label="Quanto importa: Mortes violentas"><button type="button" data-p="j_morte" data-v="0" aria-pressed="false">Não importa</button><button type="button" data-p="j_morte" data-v="1" aria-pressed="false">Pouco</button><button type="button" data-p="j_morte" data-v="2" aria-pressed="false">Importa</button><button type="button" data-p="j_morte" data-v="3" aria-pressed="false">Muito</button></div>
+        <div class="mz-imp-pct">vale <b data-draw="pct" data-p="j_morte">—</b> da nota</div>
+      </div>
+      <div class="mz-imp">
+        <div class="mz-imp-txt"><b>Furtos</b><span>Sem violência, como celular levado</span></div>
+        <div class="mz-imp-btns" role="group" aria-label="Quanto importa: Furtos"><button type="button" data-p="j_furto" data-v="0" aria-pressed="false">Não importa</button><button type="button" data-p="j_furto" data-v="1" aria-pressed="false">Pouco</button><button type="button" data-p="j_furto" data-v="2" aria-pressed="false">Importa</button><button type="button" data-p="j_furto" data-v="3" aria-pressed="false">Muito</button></div>
+        <div class="mz-imp-pct">vale <b data-draw="pct" data-p="j_furto">—</b> da nota</div>
+      </div>
+      <div class="mz-imp">
+        <div class="mz-imp-txt"><b>Estupros</b><span></span></div>
+        <div class="mz-imp-btns" role="group" aria-label="Quanto importa: Estupros"><button type="button" data-p="j_estupro" data-v="0" aria-pressed="false">Não importa</button><button type="button" data-p="j_estupro" data-v="1" aria-pressed="false">Pouco</button><button type="button" data-p="j_estupro" data-v="2" aria-pressed="false">Importa</button><button type="button" data-p="j_estupro" data-v="3" aria-pressed="false">Muito</button></div>
+        <div class="mz-imp-pct">vale <b data-draw="pct" data-p="j_estupro">—</b> da nota</div>
+      </div>
+      </div>
+    </details>
+    <button type="button" class="mz-btn" id="reset-pesos">Voltar ao padrão</button>
+    </div>
+  </section>
+
+  <section class="mz-sec" id="sec-mapa">
+    <div class="mz-sec-head">
+      <span class="num">2 · Mapa</span>
+      <h2>Os bairros no mapa</h2>
+      <p>Escolha qual nota colorir, filtre por zona e toque num bairro para ver os detalhes. Nos bairros com nota final 5 ou mais aparece também o mapa por dentro do bairro.</p>
+    </div>
+  <div class="mz-controls">
+    <div class="mz-seg" role="group" aria-label="Dividir o mapa por">
+      <button type="button" data-view="bairro" aria-pressed="true">Por bairro</button>
+      <button type="button" data-view="dp" aria-pressed="false">Por DP</button>
+    </div>
+    <select class="dash-select" id="f-metrica" aria-label="Nota mostrada no mapa">
+      <option value="final">Nota final</option>
+      <option value="nota">Segurança</option>
+      <option value="nota_mobilidade">Transporte perto de casa</option>
+      <option value="nota_cultura">Acesso cultural</option>
+      <option value="nota_emprego">Polos de emprego</option>
+      <option value="nota_comercio">Comércio e movimento</option>
+      <option value="nota_alagamento">Pouco alagamento</option>
+      <option value="nota_parques">Parques e áreas verdes</option>
+    </select>
+    <select class="dash-select" id="f-zona" aria-label="Zona">
+      <option value="">Todas as zonas</option>
+      <option value="Centro">Centro</option>
+      <option value="Norte">Zona Norte</option>
+      <option value="Sul">Zona Sul</option>
+      <option value="Leste">Zona Leste</option>
+      <option value="Oeste">Zona Oeste</option>
+    </select>
+    <select class="dash-select" data-draw="busca" aria-label="Escolher um bairro ou DP"></select>
+    <label class="mz-check" id="lbl-baixa"><input type="checkbox" id="f-baixa" checked> Destacar notas até 5</label>
+    <label class="mz-check" id="lbl-overlay" hidden><input type="checkbox" id="f-overlay" checked> Mostrar divisa dos bairros</label>
+  </div>
+
+  <div class="mz-grid">
+    <div class="mz-left">
+    <section class="mz-card" id="mapa" data-embeddable>
+      <h2 id="mt-bairro">Mapa por bairro: <span data-draw="metrica-nome">—</span></h2>
+      <h2 id="mt-dp" hidden>Segurança por distrito policial (DP)</h2>
+      <div class="mz-mapwrap">
+        <div class="mz-map" data-draw="mapa" data-source="bairros_geo ranking areas seg_dp" role="img" aria-label="Mapa de São Paulo colorido pela nota escolhida, de vermelho (0) a azul (10)"></div>
+      </div>
+      <div class="mz-legend" aria-hidden="true">
+        <div class="bar"></div>
+        <div class="ticks"><span>0 · pior</span><span>5</span><span>10 · melhor</span></div>
+        <div id="leg-baixa" style="margin-top:4px"><span class="hach-ex"></span>Mais apagado e listrado: nota 5 ou menos na nota mostrada no mapa</div>
+      </div>
+    </section>
+    <section class="mz-card" id="interno" data-embeddable>
+      <div class="mz-int-head">
+        <h2 style="margin:0">Por dentro do bairro<span data-draw="int-nome"></span></h2>
+        <select class="dash-select" id="f-camada" aria-label="Camada do mapa por dentro do bairro">
+          <option value="media">Média das três</option>
+          <option value="mob">Mobilidade</option>
+          <option value="seg">Segurança</option>
+          <option value="pe">Vida a pé</option>
+        </select>
+      </div>
+      <p class="mz-sub" id="int-explica" style="margin:4px 0 8px">Quadrados de 250 m, de 0 a 10. Círculos: estações.</p>
+      <div class="mz-intbox">
+        <div class="mz-intmap" id="int-wrap" data-draw="interno" data-source="grade bairros_geo estacoes" role="img" aria-label="Mapa do bairro escolhido dividido em quadrados de 250 m, coloridos pela nota da camada escolhida"></div>
+        <p class="mz-sub msg" id="int-vazio">Escolha um bairro no mapa ou na lista para ver o bairro por dentro.</p>
+        <p class="mz-sub msg" id="int-sem" hidden>A análise por dentro está disponível para os 58 bairros com nota final 5 ou mais, calculada com os pesos padrão. Escolha um desses bairros no mapa ou na lista.</p>
+      </div>
+      <div class="mz-legend" id="int-legenda" aria-hidden="true">
+        <div class="bar"></div>
+        <div class="ticks"><span>0 · pior</span><span>5</span><span>10 · melhor</span></div>
+      </div>
+      <details class="mz-sub" style="margin-top:6px"><summary>O que cada camada mede</summary><p style="margin:6px 0 0">Mobilidade: caminhada até estação de metrô ou trem, estações a até 1,5 km e corredor de ônibus. Segurança: roubos na rua à noite e risco por pedestre. Vida a pé: fluxo de pedestres, quantidade de ruas e lugares culturais a até 500 m. Detalhes em Como calculamos.</p></details>
+    </section>
+    </div>
+
+    <div class="mz-side">
+      <section class="mz-card" id="detalhe">
+        <p class="mz-sub" id="det-vazio">Toque numa área do mapa ou numa linha da lista para ver os detalhes.</p>
+        <div id="det-cheio" hidden>
+          <div class="mz-sub" data-draw="det" data-f="zona_txt"></div>
+          <h2 data-draw="det" data-f="nome">—</h2>
+          <div class="mz-tiles" id="det-tiles">
+            <div class="fin"><div class="lbl">Nota final · <span data-draw="det" data-f="posicao">—</span>º de <span data-draw="det" data-f="total">—</span></div><div class="val" data-draw="det" data-f="final">—</div></div>
+            <div><div class="lbl">Segurança</div><div class="val" data-draw="det" data-f="nota">—</div></div>
+            <div><div class="lbl">Transporte</div><div class="val" data-draw="det" data-f="nota_mobilidade">—</div></div>
+            <div><div class="lbl">Cultura</div><div class="val" data-draw="det" data-f="nota_cultura">—</div></div>
+            <div><div class="lbl">Emprego</div><div class="val" data-draw="det" data-f="nota_emprego">—</div></div>
+            <div><div class="lbl">Comércio</div><div class="val" data-draw="det" data-f="nota_comercio">—</div></div>
+            <div><div class="lbl">Alagamento</div><div class="val" data-draw="det" data-f="nota_alagamento">—</div></div>
+            <div><div class="lbl">Parques</div><div class="val" data-draw="det" data-f="nota_parques">—</div></div>
+          </div>
+          <div id="det-dp-nota" class="mz-row" hidden>
+            <span class="mz-big" data-draw="det" data-f="nota_dp">—</span>
+            <span class="mz-sub">segurança, de 10 · <span data-draw="det" data-f="posicao_dp">—</span>º de <span data-draw="det" data-f="total">—</span></span>
+          </div>
+          <dl class="mz-dl">
+            <h3 class="db">Dia a dia</h3>
+            <dt class="db">Lugares culturais a até 30 min</dt><dd class="db" data-draw="det" data-f="lugares_30min">—</dd>
+            <dt class="db">Tempo médio até os polos de tecnologia</dt><dd class="db"><span data-draw="det" data-f="min_polos_tech">—</span> min</dd>
+            <dt class="db">Polo mais perto</dt><dd class="db"><span data-draw="det" data-f="polo_mais_perto">—</span>, <span data-draw="det" data-f="min_polo_mais_perto">—</span> min</dd>
+            <dt class="db">Estação de metrô ou trem mais próxima</dt><dd class="db"><span data-draw="det" data-f="km_estacao">—</span> km</dd>
+            <dt class="db">Área do bairro a até 10 min a pé de uma estação</dt><dd class="db"><span data-draw="det" data-f="pct_10min_estacao">—</span>%</dd>
+            <dt class="db">Área construída de comércio e serviços</dt><dd class="db"><span data-draw="det" data-f="pct_comercio">—</span>%</dd>
+            <dt class="db">Alagamentos e inundações em 2026</dt><dd class="db"><span data-draw="det" data-f="alag_ocorrencias">—</span></dd>
+            <dt class="db">Parque a até 1 km (média, em ha)</dt><dd class="db" data-draw="det" data-f="parque_ha_1km">—</dd>
+            <dt class="db">Praças e largos</dt><dd class="db" data-draw="det" data-f="pracas">—</dd>
+            <h3>Segurança, por 100 mil moradores por ano</h3>
+            <dt>Roubos</dt><dd><span data-draw="det" data-f="roubos_100k">—</span><br><span class="med">mediana <span data-draw="med" data-f="roubos_100k">—</span></span></dd>
+            <dt>Roubos a pedestre à noite (18h–6h)</dt><dd><span data-draw="det" data-f="roubos_noite_100k">—</span><br><span class="med">mediana <span data-draw="med" data-f="roubos_noite_100k">—</span></span></dd>
+            <dt>Furtos</dt><dd><span data-draw="det" data-f="furtos_100k">—</span><br><span class="med">mediana <span data-draw="med" data-f="furtos_100k">—</span></span></dd>
+            <dt>Mortes violentas</dt><dd><span data-draw="det" data-f="cvli_100k">—</span><br><span class="med">mediana <span data-draw="med" data-f="cvli_100k">—</span></span></dd>
+            <dt>Estupros</dt><dd><span data-draw="det" data-f="estupros_100k">—</span><br><span class="med">mediana <span data-draw="med" data-f="estupros_100k">—</span></span></dd>
+            <dt>Moradores (Censo 2022)</dt><dd data-draw="det" data-f="moradores">—</dd>
+          </dl>
+          <p class="mz-sub" id="det-dps-lbl">DPs que atendem o bairro: <span data-draw="det" data-f="dps">—</span></p>
+          <p class="mz-sub" id="det-bairros-lbl" hidden>Bairros cobertos: <span data-draw="det" data-f="distritos">—</span></p>
+        </div>
+      </section>
+
+      <section class="mz-card mz-zonas" id="zonas" data-embeddable>
+        <h2>Nota média por zona</h2>
+        <p class="mz-sub" style="margin:0 0 var(--cds-gap-sm)">Média dos bairros, ponderada pelo número de moradores, na nota escolhida acima.</p>
+        <div data-draw="zonas" data-source="por_zona" role="img" aria-label="Barras com a nota média de cada zona de São Paulo" style="min-height:150px"></div>
+      </section>
+    </div>
+  </div>
+
+
+  </section>
+
+
+
+  <section class="mz-sec" id="ranking-sec">
+    <div class="mz-sec-head">
+      <span class="num">3 · Ranking</span>
+      <h2 id="rk-titulo-bairro">Ranking dos bairros</h2>
+      <h2 id="rk-titulo-dp" hidden>Ranking dos DPs por segurança</h2>
+      <p>Ordene por qualquer coluna, selecione os bairros que quiser comparar e exporte em CSV.</p>
+    </div>
+  <section class="mz-card" id="ranking" data-embeddable>
+    <div class="mz-tb-bar">
+      <span><b data-draw="nsel">—</b> selecionados</span>
+      <button type="button" class="mz-btn" id="exportar" disabled>Exportar selecionados em CSV</button>
+      <button type="button" class="mz-btn" id="limpar-sel" disabled>Limpar seleção</button>
+      <span id="exp-erro" hidden>O arquivo não foi salvo.</span>
+      <span>Clique no nome de uma coluna para ordenar.</span>
+    </div>
+    <div class="mz-tablewrap" id="tw-bairro">
+      <table data-source="ranking" data-row-key="bairro">
+        <thead><tr><th class="ck"><input type="checkbox" class="ck-todos" data-view="bairro" aria-label="Selecionar todos os bairros da lista"></th><th class="n" data-field="posicao">#</th><th data-field="bairro">Bairro</th><th data-field="zona">Zona</th><th class="n" data-field="final">Final</th><th class="n" data-field="nota">Segur.</th><th class="n" data-field="nota_mobilidade">Transp.</th><th class="n" data-field="nota_cultura">Cultura</th><th class="n" data-field="nota_emprego">Emprego</th><th class="n" data-field="nota_comercio">Comércio</th><th class="n" data-field="nota_alagamento">Alagam.</th><th class="n" data-field="nota_parques">Parques</th></tr></thead>
+        <tbody data-draw="tb-bairro"></tbody>
+      </table>
+    </div>
+    <div class="mz-tablewrap" id="tw-dp" hidden>
+      <table data-source="seg_dp" data-row-key="codigo">
+        <thead><tr><th class="ck"><input type="checkbox" class="ck-todos" data-view="dp" aria-label="Selecionar todos os DPs da lista"></th><th class="n" data-field="posicao">#</th><th data-field="delegacia">DP</th><th data-field="zona">Zona</th><th class="n" data-field="nota">Segurança</th><th class="n" data-field="roubos_100k">Roubos /100 mil</th><th class="n" data-field="roubos_noite_100k">Roubos à noite /100 mil</th><th class="n" data-field="cvli_100k">Mortes /100 mil</th></tr></thead>
+        <tbody data-draw="tb-dp"></tbody>
+      </table>
+    </div>
+  </section>
+  </section>
+
+  <section class="mz-sec" id="metodo">
+    <div class="mz-sec-head">
+      <span class="num">4 · Metodologia</span>
+      <h2>Como as notas são calculadas</h2>
+      <p>Todas as notas vão de 0 a 10 e comparam os bairros entre si: 10 é o melhor da cidade naquele quesito e 0 o pior. Os dados usados estão na pasta dados/ deste site e o código de cada cálculo, na pasta metodologia/.</p>
+    </div>
+    <div class="mz-metodo-grid">
+      <div><b>Nota final</b>Média das sete notas. “Pouco” conta 1, “Importa” conta 2, “Muito” conta 3 e “Não importa” fica de fora. Por isso, se tudo estiver em “Muito”, todos os itens valem o mesmo.</div>
+      <div><b>Segurança</b>Boletins de ocorrência da SSP-SP divididos pelos moradores da área de cada DP no Censo 2022. Roubos e furtos usam os últimos 12 meses (nov/2025 a out/2026). Mortes violentas (homicídio doloso, latrocínio e lesão seguida de morte) e estupros usam a média dos últimos 3 anos. Roubos a pedestre à noite são os roubos em via pública ou a transeunte, das 18h às 6h, contados pelo local da ocorrência. Cada DP recebe uma posição de 0 a 1 em cada indicador em relação aos outros DPs, e a média ponderada dessas posições vira a nota. A nota do bairro é a média dos DPs que o cobrem, pesada pelos moradores.</div>
+      <div><b>Transporte perto de casa</b>Média de todo o bairro, em quadrados de 250 m, de três coisas: caminhada até a estação de metrô ou trem mais próxima (50%), quantas estações há a até 1,5 km (20%) e distância até um corredor de ônibus municipal (30%). Diferente do acesso cultural e dos polos de emprego, que medem até onde dá para chegar, esta nota mede quão fácil é pegar transporte saindo de casa.</div>
+      <div><b>Acesso cultural</b>Tempo estimado do centro do bairro até 464 museus, salas de teatro e cinema, centros culturais e bibliotecas do GeoSampa, pelo caminho mais rápido entre ônibus ou a pé e a rede de metrô e trem. Lugares a até 30 min contam inteiros, e o peso deles cai até zero em 60 min.</div>
+      <div><b>Polos de emprego</b>Mesmo cálculo de tempo, até seis polos de escritórios, com mais peso para os que concentram vagas de tecnologia: Faria Lima (3), Vila Olímpia (3), Berrini/Chucri Zaidan (2), Pinheiros (2), Paulista (2) e Centro (1). Esses pesos foram escolhidos por estimativa e não vêm de dados de vagas.</div>
+      <div><b>Comércio e movimento</b>Parte da área construída que é comércio e serviços (IPTU 2021, por quadra) e quanta área comercial existe por km². Grandes centros comerciais e escritórios contam junto com o comércio de rua, por isso bairros como Itaquera e Itaim Bibi aparecem altos.</div>
+      <div><b>Pouco alagamento</b>Ocorrências de alagamento e inundação registradas pela Defesa Civil de janeiro a novembro de 2026, por km². É um ano só de registros: ruas específicas podem alagar em bairros com nota boa.</div>
+      <div><b>Parques e áreas verdes</b>Quanta área de parque (até 50 ha por parque) existe a até 1 km de cada ponto do bairro, mais a área de praças por km².</div>
+      <div><b>Notas relativas</b>As notas são relativas: 10 é o melhor bairro da cidade e 0 o pior naquele quesito. Bairros grandes, como Parelheiros e Marsilac, são medidos como um todo e podem ter partes bem diferentes da média.</div>
+      <div><b>Crime, movimento e subnotificação</b>Áreas comerciais e de passagem aparecem com segurança pior do que parece para quem mora lá, porque o crime é contado sobre poucos moradores. Na periferia há mais subnotificação: muita gente não registra B.O.</div>
+      <div><b>Destaque no mapa</b>Com “Destacar notas até 5” ligado, os bairros (ou DPs) com nota 5 ou menos na nota mostrada ficam mais apagados e listrados. A regra segue os seus pesos e o seletor de nota, e bairros fora da zona filtrada continuam esmaecidos.</div>
+      <div><b>Por dentro do bairro</b>Ao escolher um bairro com nota final 5 ou mais (pesos padrão), aparece um mapa em quadrados de 250 m com mobilidade, segurança e vida a pé. O detalhe de cada camada fica no próprio quadro.</div>
+      <div><b>Aluguel</b>Aluguel ainda não entra no mapa.</div>
+    </div>
+  </section>
+
+  <footer class="mz-footer">
+    <div>Fontes</div>
+    <ul>
+      <li>SSP-SP: ocorrências por delegacia (via dadoscrimesp-dados) e ocorrências com local e horário, SPDadosCriminais nov/2025 a out/2026 (via mapa-roubos-sp-felt).</li>
+      <li>Prefeitura de São Paulo, GeoSampa: distritos, estações de metrô e trem, equipamentos culturais, parques, praças, alagamentos e uso do solo (IPTU 2021).</li>
+      <li>Metrô de São Paulo: Pesquisa Origem e Destino 2023 (fluxo de pedestres).</li>
+      <li>IBGE: Censo Demográfico 2022 (moradores por área).</li>
+    </ul>
+    <div>As notas são uma ajuda para comparar, não uma garantia. Visite os bairros de dia e à noite e converse com quem mora lá.</div>
+  </footer>
+</div>
+
+<script>
+window.mzState = { view: 'bairro', metric: 'final', zona: '', sel: null, overlay: true, baixa: true, camada: 'media', marc: { bairro: new Set(), dp: new Set() }, ord: { bairro: null, dp: null } };
+window.mzNomes = { final: 'nota final', nota: 'segurança', nota_mobilidade: 'transporte perto de casa', nota_cultura: 'acesso cultural', nota_emprego: 'polos de emprego', nota_comercio: 'comércio e movimento', nota_alagamento: 'pouco alagamento', nota_parques: 'parques e áreas verdes' };
+window.mzColor = (v) => d3.interpolateRdYlBu(Math.max(0, Math.min(1, v / 10)));
+window.mzNotaF = ['nota', 'final', 'nota_mobilidade', 'nota_cultura', 'nota_emprego', 'nota_comercio', 'nota_alagamento', 'nota_parques', 'nota_dp'];
+window.mzFmt = (f, v) => {
+  if (v == null || v === '') return '—';
+  if (typeof v === 'string') return v;
+  if (mzNotaF.includes(f) || ['km_estacao', 'pct_comercio', 'parque_ha_1km'].includes(f)) return d3.format('.1f')(v).replace('.', ',');
+  if (f === 'moradores') return d3.format(',')(v).replace(/,/g, '.');
+  if (/_100k$/.test(f)) return v >= 100 ? d3.format(',.0f')(v).replace(/,/g, '.') : d3.format('.1f')(v).replace('.', ',');
+  return String(v);
+};
+window.mzEnc = (s) => String(s).replace(/%/g, '%25').replace(/&/g, '%26').replace(/=/g, '%3D');
+window.mzField = () => mzState.view === 'dp' ? 'nota' : mzState.metric;
+window.mzCfg = () => mzState.view === 'bairro'
+  ? { ds: 'ranking', geo: 'bairros_geo', key: 'bairro', gkey: 'bairro', name: 'bairro' }
+  : { ds: 'seg_dp', geo: 'areas', key: 'codigo', gkey: 'codigo', name: 'delegacia' };
+window.mzRows = () => { const d = dash.data(mzCfg().ds); return d.status === 'ok' && Array.isArray(d.data) ? d.data : []; };
+window.mzSelRow = () => mzState.sel == null ? null : mzRows().find((r) => String(r[mzCfg().key]) === String(mzState.sel)) || null;
+window.mzP = (k) => { const v = Number(dash.params()[k]); return Number.isFinite(v) ? Math.max(0, Math.min(3, v)) : 0; };
+window.mzGrupo = { p: ['i_seg', 'i_mob', 'i_cult', 'i_emp', 'i_com', 'i_alag', 'i_parq'], s: ['j_roubo', 'j_noite', 'j_morte', 'j_furto', 'j_estupro'] };
+window.mzRedraw = () => {
+  const v = mzState.view;
+  document.querySelectorAll('.mz-seg button[data-view]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === v)));
+  const show = (sel, on) => document.querySelectorAll(sel).forEach((e) => { e.hidden = !on; });
+  show('#f-metrica', v === 'bairro');
+  show('#mt-bairro', v === 'bairro'); show('#mt-dp', v === 'dp');
+  show('#rk-titulo-bairro', v === 'bairro'); show('#rk-titulo-dp', v === 'dp');
+  show('#tw-bairro', v === 'bairro'); show('#tw-dp', v === 'dp');
+  show('#lbl-overlay', v === 'dp');
+  show('#det-dps-lbl', v === 'bairro'); show('#det-bairros-lbl', v === 'dp');
+  show('#det-tiles', v === 'bairro'); show('#det-dp-nota', v === 'dp');
+  show('.mz-dl .db', v === 'bairro');
+  const has = !!mzSelRow();
+  show('#det-vazio', !has); show('#det-cheio', has);
+  const g = dash.data('grade');
+  const temGrade = v === 'bairro' && has && g.status === 'ok' && Array.isArray(g.data) && g.data.some((r) => r.b === mzState.sel);
+  show('#interno', v === 'bairro');
+  show('#int-vazio', v === 'bairro' && !has);
+  show('#int-sem', v === 'bairro' && has && g.status === 'ok' && !temGrade);
+  document.querySelectorAll('#f-camada').forEach((e) => { e.disabled = !temGrade; });
+  ['mapa', 'det', 'med', 'busca', 'tb-bairro', 'tb-dp', 'zonas', 'metrica-nome', 'interno', 'int-nome', 'nsel'].forEach((n) => dash.draw(n));
+  mzSyncSel();
+};
+window.mzSelect = (k) => { mzState.sel = k; mzRedraw(); };
+
+document.querySelectorAll('.mz-seg button[data-view]').forEach((b) => b.addEventListener('click', () => { mzState.view = b.dataset.view; mzState.sel = null; mzRedraw(); }));
+document.querySelectorAll('#f-metrica').forEach((s) => s.addEventListener('change', () => { mzState.metric = s.value; mzState.ord.bairro = null; mzRedraw(); }));
+document.querySelectorAll('#f-camada').forEach((sl) => sl.addEventListener('change', () => { mzState.camada = sl.value; dash.draw('interno'); }));
+document.querySelectorAll('#f-zona').forEach((s) => s.addEventListener('change', () => { mzState.zona = s.value; mzRedraw(); }));
+document.querySelectorAll('#f-baixa').forEach((c) => c.addEventListener('change', () => { mzState.baixa = c.checked; document.querySelectorAll('#leg-baixa').forEach((e) => { e.hidden = !c.checked; }); dash.draw('mapa'); }));
+document.querySelectorAll('#f-overlay').forEach((c) => c.addEventListener('change', () => { mzState.overlay = c.checked; dash.draw('mapa'); }));
+document.querySelectorAll('.mz-imp-btns button').forEach((b) => b.addEventListener('click', () => { dash.setParams({ [b.dataset.p]: Number(b.dataset.v) }); }));
+document.querySelectorAll('.mz-nav [data-ir]').forEach((b) => b.addEventListener('click', () => { document.querySelectorAll('#' + b.dataset.ir).forEach((t) => t.scrollIntoView({ behavior: 'smooth', block: 'start' })); }));
+document.querySelectorAll('#reset-pesos').forEach((b) => b.addEventListener('click', () => { dash.resetParams(); }));
+dash.onData(() => {
+  document.querySelectorAll('.mz-imp-btns button').forEach((b) => { b.setAttribute('aria-pressed', String(mzP(b.dataset.p) === Number(b.dataset.v))); });
+  const has = !!mzSelRow();
+  document.querySelectorAll('#det-vazio').forEach((e) => { e.hidden = has; });
+  document.querySelectorAll('#det-cheio').forEach((e) => { e.hidden = !has; });
+});
+
+dash.calc('seg_dp', {
+  title: 'Segurança por DP',
+  description: 'Recalcula a nota de segurança de cada DP com os pesos escolhidos na página.',
+  inputs: ['notas', 'noite'],
+  fn: (notas, noite) => {
+    const prm = dash.params();
+    const peso = (k) => { const v = Number(prm[k]); return Number.isFinite(v) ? Math.max(0, Math.min(3, v)) : 0; };
+    let W = { roubos_100k: peso('j_roubo'), roubos_noite_100k: peso('j_noite'), cvli_100k: peso('j_morte'), furtos_100k: peso('j_furto'), estupros_100k: peso('j_estupro') };
+    if (!Object.values(W).some((w) => w > 0)) W = { roubos_100k: 1, roubos_noite_100k: 1, cvli_100k: 1, furtos_100k: 1, estupros_100k: 1 };
+    const nt = new Map(noite.map((r) => [r.codigo, r]));
+    const rows = notas.map((r) => ({ codigo: r.codigo, delegacia: r.delegacia, zona: r.zona, distritos: r.distritos, moradores: r.moradores,
+      roubos_100k: r.roubos_100k, furtos_100k: r.furtos_100k, cvli_100k: r.cvli_100k, estupros_100k: r.estupros_100k,
+      roubos_noite_100k: nt.has(r.codigo) ? nt.get(r.codigo).roubos_noite_100k : null }));
+    const n = rows.length, risco = new Map(rows.map((r) => [r.codigo, 0]));
+    const tot = Object.values(W).reduce((a, b) => a + b, 0);
+    for (const [k, w] of Object.entries(W)) {
+      if (!w) continue;
+      [...rows].sort((a, b) => (a[k] ?? 0) - (b[k] ?? 0)).forEach((r, i) => { risco.set(r.codigo, risco.get(r.codigo) + w / tot * i / (n - 1)); });
+    }
+    const lo = Math.min(...risco.values()), hi = Math.max(...risco.values());
+    rows.forEach((r) => { r.nota = Math.round(100 * (hi - risco.get(r.codigo)) / (hi - lo || 1)) / 10; });
+    rows.sort((a, b) => b.nota - a.nota);
+    rows.forEach((r, i) => { r.posicao = i + 1; });
+    return rows;
+  },
+});
+
+dash.calc('ranking', {
+  title: 'Ranking final dos bairros',
+  description: 'Junta as sete notas de cada bairro com os pesos escolhidos na página. A segurança do bairro é a média dos DPs que o cobrem, pesada pelos moradores.',
+  inputs: ['bairros', 'dp_bairro', 'seg_dp', 'mobilidade', 'cultura', 'emprego', 'extras'],
+  fn: (bairros, dp_bairro, seg_dp, mobilidade, cultura, emprego, extras) => {
+    if (!Array.isArray(seg_dp) || !seg_dp.length) return [];
+    const prm = dash.params();
+    const peso = (k) => { const v = Number(prm[k]); return Number.isFinite(v) ? Math.max(0, Math.min(3, v)) : 0; };
+    let P = { nota: peso('i_seg'), nota_mobilidade: peso('i_mob'), nota_cultura: peso('i_cult'), nota_emprego: peso('i_emp'), nota_comercio: peso('i_com'), nota_alagamento: peso('i_alag'), nota_parques: peso('i_parq') };
+    if (!Object.values(P).some((w) => w > 0)) P = { nota: 1, nota_mobilidade: 1, nota_cultura: 1, nota_emprego: 1, nota_comercio: 1, nota_alagamento: 1, nota_parques: 1 };
+    const tot = Object.values(P).reduce((a, b) => a + b, 0);
+    const dp = new Map(seg_dp.map((r) => [r.codigo, r]));
+    const por = (rows) => new Map(rows.map((r) => [r.bairro, r]));
+    const C = por(cultura), E = por(emprego), X = por(extras), Mb = por(mobilidade);
+    const acc = new Map();
+    for (const m of dp_bairro) {
+      const d = dp.get(m.codigo); if (!d) continue;
+      const a = acc.get(m.bairro) || { w: 0, nota: 0, roubos_100k: 0, roubos_noite_100k: 0, furtos_100k: 0, cvli_100k: 0, estupros_100k: 0 };
+      a.w += m.fracao;
+      for (const k of ['nota', 'roubos_100k', 'roubos_noite_100k', 'furtos_100k', 'cvli_100k', 'estupros_100k']) a[k] += m.fracao * (d[k] ?? 0);
+      acc.set(m.bairro, a);
+    }
+    const r1 = (v) => Math.round(v * 10) / 10;
+    const rows = bairros.filter((b) => acc.has(b.bairro) && Mb.has(b.bairro) && C.has(b.bairro) && E.has(b.bairro) && X.has(b.bairro)).map((b) => {
+      const a = acc.get(b.bairro), c = C.get(b.bairro), e = E.get(b.bairro), x = X.get(b.bairro), mb = Mb.get(b.bairro);
+      const r = { bairro: b.bairro, zona: b.zona, moradores: b.moradores, dps: b.dps,
+        nota: r1(a.nota / a.w), roubos_100k: r1(a.roubos_100k / a.w), roubos_noite_100k: r1(a.roubos_noite_100k / a.w), furtos_100k: r1(a.furtos_100k / a.w), cvli_100k: r1(a.cvli_100k / a.w), estupros_100k: r1(a.estupros_100k / a.w),
+        nota_mobilidade: mb.nota_mobilidade, pct_10min_estacao: mb.pct_10min_estacao, est_min_medio: mb.est_min_medio,
+        nota_cultura: c.nota_cultura, lugares_30min: c.lugares_30min, km_estacao: c.km_estacao,
+        nota_emprego: e.nota_emprego, min_polos_tech: e.min_polos_tech, polo_mais_perto: e.polo_mais_perto, min_polo_mais_perto: e.min_polo_mais_perto,
+        nota_comercio: x.nota_comercio, pct_comercio: x.pct_comercio, nota_alagamento: x.nota_alagamento, alag_ocorrencias: x.alag_ocorrencias,
+        nota_parques: x.nota_parques, parque_ha_1km: x.parque_ha_1km, pracas: x.pracas };
+      r.final = r1(Object.entries(P).reduce((s, [k, w]) => s + w * r[k], 0) / tot);
+      return r;
+    });
+    rows.sort((a, b) => b.final - a.final || b.nota - a.nota);
+    rows.forEach((r, i) => { r.posicao = i + 1; });
+    return rows;
+  },
+});
+dash.calc('resumo_final', {
+  title: 'Três primeiros do ranking final',
+  description: 'Os três bairros com a maior nota final.',
+  inputs: ['ranking'],
+  fn: (ranking) => (!ranking || ranking.length < 3) ? [] : [{ top1: ranking[0].bairro, top1_nota: ranking[0].final, top2: ranking[1].bairro, top2_nota: ranking[1].final, top3: ranking[2].bairro, top3_nota: ranking[2].final }],
+});
+dash.calc('por_zona', {
+  title: 'Notas médias por zona',
+  description: 'Média de cada nota dos bairros de cada zona, ponderada pelos moradores.',
+  inputs: ['ranking'],
+  fn: (ranking) => {
+    const ks = ['final', 'nota', 'nota_mobilidade', 'nota_cultura', 'nota_emprego', 'nota_comercio', 'nota_alagamento', 'nota_parques'];
+    const avg = (v, k) => Math.round(10 * d3.sum(v, (r) => r[k] * r.moradores) / d3.sum(v, (r) => r.moradores)) / 10;
+    return d3.rollups(ranking || [], (v) => Object.fromEntries(ks.map((k) => [k, avg(v, k)])), (r) => r.zona).map(([zona, o]) => ({ zona, ...o }));
+  },
+});
+dash.calc('medianas', {
+  title: 'Medianas da cidade',
+  description: 'Mediana de cada taxa de crime entre os bairros e entre os DPs.',
+  inputs: ['ranking', 'seg_dp'],
+  fn: (ranking, seg_dp) => {
+    const f = ['roubos_100k', 'roubos_noite_100k', 'furtos_100k', 'cvli_100k', 'estupros_100k'];
+    const m = (rows, nivel) => Object.assign({ nivel }, ...f.map((k) => ({ [k]: Math.round(10 * d3.median(rows || [], (r) => r[k])) / 10 })));
+    return [m(ranking, 'bairro'), m(seg_dp, 'dp')];
+  },
+});
+
+const mzR = (name, field) => dash.draw(name, (el) => {
+  const d = dash.data('resumo_final');
+  el.classList.remove('dash-skeleton');
+  if (d.status !== 'ok' || !d.data || !d.data.length) { el.textContent = '—'; return; }
+  const v = d.data[0][field];
+  el.textContent = /nota/.test(field) ? mzFmt('final', v) : String(v);
+});
+mzR('r-top1', 'top1'); mzR('r-top1-nota', 'top1_nota'); mzR('r-top2', 'top2'); mzR('r-top2-nota', 'top2_nota'); mzR('r-top3', 'top3'); mzR('r-top3-nota', 'top3_nota');
+dash.draw('pct', (el) => {
+  const k = el.dataset.p, g = k.startsWith('i_') ? mzGrupo.p : mzGrupo.s;
+  const tot = g.reduce((s, x) => s + mzP(x), 0);
+  el.textContent = tot ? Math.round(100 * mzP(k) / tot) + '%' : Math.round(100 / g.length) + '%';
+});
+dash.draw('metrica-nome', (el) => { el.textContent = mzNomes[mzState.metric]; });
+
+dash.draw('busca', (sel) => {
+  const c = mzCfg();
+  const rows = [...mzRows()].sort((a, b) => String(a[c.name]).localeCompare(String(b[c.name]), 'pt-BR'));
+  sel.replaceChildren(new Option(mzState.view === 'bairro' ? 'Buscar bairro…' : 'Buscar DP…', ''), ...rows.map((r) => new Option(r[c.name], r[c.key])));
+  sel.value = mzState.sel ?? '';
+  sel.onchange = () => mzSelect(sel.value || null);
+});
+
+dash.draw('det', (el) => {
+  const f = el.dataset.f, c = mzCfg(), r = mzSelRow();
+  if (!r) { el.textContent = '—'; return; }
+  if (f === 'total') { el.textContent = String(mzRows().length); return; }
+  if (f === 'zona_txt') { el.textContent = r.zona === 'Centro' ? 'Centro' : 'Zona ' + r.zona; return; }
+  const field = f === 'nome' ? c.name : f === 'nota_dp' ? 'nota' : f === 'posicao_dp' ? 'posicao' : f;
+  if (r[field] === undefined) { el.textContent = '—'; return; }
+  const span = document.createElement('span');
+  span.dataset.source = c.ds; span.dataset.field = field; span.dataset.where = c.key + '=' + mzEnc(r[c.key]);
+  span.textContent = ['posicao', 'pct_10min_estacao', 'lugares_30min', 'min_polos_tech', 'min_polo_mais_perto', 'alag_ocorrencias', 'pracas'].includes(field) ? String(r[field]) : mzFmt(field, r[field]);
+  el.replaceChildren(span);
+});
+
+dash.draw('med', (el) => {
+  const d = dash.data('medianas'), f = el.dataset.f;
+  if (d.status !== 'ok' || !d.data) { el.textContent = '—'; return; }
+  const span = document.createElement('span');
+  span.dataset.source = 'medianas'; span.dataset.field = f; span.dataset.where = 'nivel=' + mzState.view;
+  const row = d.data.find((x) => x.nivel === mzState.view);
+  span.textContent = row ? mzFmt(f, row[f]) : '—';
+  el.replaceChildren(span);
+});
+
+const mzPill = (v) => { const s = document.createElement('span'); s.className = 'mz-pill'; s.style.background = mzColor(v); s.style.color = v <= 2 || v >= 8.5 ? '#fff' : '#111'; s.textContent = mzFmt('nota', v); return s; };
+window.mzOrdem = (view) => mzState.ord[view] || { k: view === 'bairro' ? mzState.metric : 'nota', dir: 'desc' };
+window.mzLinhas = (view, ds) => {
+  const d = dash.data(ds);
+  const o = mzOrdem(view);
+  const rows = (d.status === 'ok' && Array.isArray(d.data) ? d.data : []).filter((r) => !mzState.zona || r.zona === mzState.zona);
+  const cmp = (a, b) => {
+    const x = a[o.k], y = b[o.k];
+    if (typeof x === 'string' || typeof y === 'string') return String(x ?? '').localeCompare(String(y ?? ''), 'pt-BR');
+    return (x ?? -Infinity) - (y ?? -Infinity);
+  };
+  return [...rows].sort((a, b) => (o.dir === 'asc' ? cmp(a, b) : cmp(b, a)) || a.posicao - b.posicao);
+};
+window.mzSyncSel = () => {
+  const v = mzState.view, n = mzState.marc[v].size;
+  document.querySelectorAll('#exportar, #limpar-sel').forEach((b) => { b.disabled = n === 0; });
+  document.querySelectorAll('.ck-todos').forEach((c) => {
+    const vv = c.dataset.view, ds = vv === 'bairro' ? 'ranking' : 'seg_dp', key = vv === 'bairro' ? 'bairro' : 'codigo';
+    const vis = mzLinhas(vv, ds).map((r) => String(r[key]));
+    const m = vis.filter((k) => mzState.marc[vv].has(k)).length;
+    c.checked = vis.length > 0 && m === vis.length; c.indeterminate = m > 0 && m < vis.length;
+  });
+  document.querySelectorAll('th[data-field]').forEach((th) => {
+    const vv = th.closest('#tw-dp') ? 'dp' : 'bairro', o = mzOrdem(vv);
+    th.setAttribute('aria-sort', th.dataset.field === o.k ? (o.dir === 'asc' ? 'ascending' : 'descending') : 'none');
+  });
+  dash.draw('nsel');
+};
+dash.draw('nsel', (el) => { el.textContent = String(mzState.marc[mzState.view].size); });
+const mzTable = (name, view, ds, keyField, cols) => dash.draw(name, (tb) => {
+  const d = dash.data(ds);
+  if (d.status === 'error') { tb.replaceChildren(); const td = tb.insertRow().insertCell(); td.colSpan = cols.length + 1; td.textContent = 'Não foi possível carregar a lista.'; return; }
+  const rows = mzLinhas(view, ds);
+  tb.replaceChildren(...rows.map((r) => {
+    const tr = document.createElement('tr');
+    const key = String(r[keyField]);
+    tr.dataset.key = mzEnc(r[keyField]);
+    const marcada = mzState.marc[view].has(key);
+    tr.className = (mzState.view === view && String(mzState.sel) === key ? 'on ' : '') + (marcada ? 'marcada' : '');
+    const tdc = document.createElement('td'); tdc.className = 'ck';
+    const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = marcada; cb.setAttribute('aria-label', 'Selecionar ' + r[view === 'bairro' ? 'bairro' : 'delegacia']);
+    cb.addEventListener('click', (ev) => { ev.stopPropagation(); });
+    cb.addEventListener('change', () => { if (cb.checked) mzState.marc[view].add(key); else mzState.marc[view].delete(key); tr.classList.toggle('marcada', cb.checked); mzSyncSel(); });
+    tdc.appendChild(cb); tr.appendChild(tdc);
+    cols.forEach(([f, kind]) => {
+      const td = document.createElement('td');
+      if (kind === 'pill') { td.className = 'n'; td.appendChild(mzPill(r[f])); }
+      else if (kind === 'n') { td.className = 'n'; td.textContent = f === 'posicao' ? String(r[f]) : mzFmt(f, r[f]); }
+      else td.textContent = r[f];
+      tr.appendChild(td);
+    });
+    tr.addEventListener('click', () => { mzSelect(r[keyField]); });
+    return tr;
+  }));
+  mzSyncSel();
+});
+document.querySelectorAll('th[data-field]').forEach((th) => th.addEventListener('click', () => {
+  const vv = th.closest('#tw-dp') ? 'dp' : 'bairro', o = mzOrdem(vv), k = th.dataset.field;
+  const texto = ['bairro', 'zona', 'delegacia'].includes(k);
+  mzState.ord[vv] = o.k === k ? { k, dir: o.dir === 'asc' ? 'desc' : 'asc' } : { k, dir: texto || k === 'posicao' ? 'asc' : 'desc' };
+  dash.draw(vv === 'bairro' ? 'tb-bairro' : 'tb-dp'); mzSyncSel();
+}));
+document.querySelectorAll('.ck-todos').forEach((c) => c.addEventListener('change', () => {
+  const vv = c.dataset.view, ds = vv === 'bairro' ? 'ranking' : 'seg_dp', key = vv === 'bairro' ? 'bairro' : 'codigo';
+  mzLinhas(vv, ds).forEach((r) => { if (c.checked) mzState.marc[vv].add(String(r[key])); else mzState.marc[vv].delete(String(r[key])); });
+  dash.draw(vv === 'bairro' ? 'tb-bairro' : 'tb-dp'); mzSyncSel();
+}));
+document.querySelectorAll('#limpar-sel').forEach((b) => b.addEventListener('click', () => {
+  mzState.marc[mzState.view].clear(); dash.draw('tb-bairro'); dash.draw('tb-dp'); mzSyncSel();
+}));
+window.mzCSV = {
+  bairro: [['posicao', 'Posição'], ['bairro', 'Bairro'], ['zona', 'Zona'], ['final', 'Nota final'], ['nota', 'Segurança'], ['nota_mobilidade', 'Transporte perto de casa'], ['nota_cultura', 'Acesso cultural'], ['nota_emprego', 'Polos de emprego'], ['nota_comercio', 'Comércio e movimento'], ['nota_alagamento', 'Pouco alagamento'], ['nota_parques', 'Parques e verde'],
+    ['roubos_100k', 'Roubos por 100 mil/ano'], ['roubos_noite_100k', 'Roubos a pedestre à noite por 100 mil/ano'], ['furtos_100k', 'Furtos por 100 mil/ano'], ['cvli_100k', 'Mortes violentas por 100 mil/ano'], ['estupros_100k', 'Estupros por 100 mil/ano'],
+    ['pct_10min_estacao', '% da área a até 10 min de estação'], ['lugares_30min', 'Lugares culturais a até 30 min'], ['min_polos_tech', 'Minutos até polos de tecnologia (média)'], ['polo_mais_perto', 'Polo mais perto'], ['pct_comercio', '% da área construída em comércio'], ['alag_ocorrencias', 'Alagamentos e inundações em 2026'], ['parque_ha_1km', 'Parque a até 1 km (ha)'], ['pracas', 'Praças'], ['moradores', 'Moradores (Censo 2022)']],
+  dp: [['posicao', 'Posição'], ['delegacia', 'DP'], ['zona', 'Zona'], ['nota', 'Segurança'], ['roubos_100k', 'Roubos por 100 mil/ano'], ['roubos_noite_100k', 'Roubos a pedestre à noite por 100 mil/ano'], ['furtos_100k', 'Furtos por 100 mil/ano'], ['cvli_100k', 'Mortes violentas por 100 mil/ano'], ['estupros_100k', 'Estupros por 100 mil/ano'], ['distritos', 'Bairros cobertos'], ['moradores', 'Moradores (Censo 2022)']],
+};
+document.querySelectorAll('#exportar').forEach((b) => b.addEventListener('click', async () => {
+  const v = mzState.view, ds = v === 'bairro' ? 'ranking' : 'seg_dp', key = v === 'bairro' ? 'bairro' : 'codigo';
+  const d = dash.data(ds), all = d.status === 'ok' && Array.isArray(d.data) ? d.data : [];
+  const ordem = mzLinhas(v, ds).map((r) => String(r[key]));
+  const pos = new Map(ordem.map((k, i) => [k, i]));
+  const rows = all.filter((r) => mzState.marc[v].has(String(r[key]))).sort((a, b) => (pos.get(String(a[key])) ?? 1e9) - (pos.get(String(b[key])) ?? 1e9));
+  const cel = (x) => {
+    if (x == null) return '';
+    let t = typeof x === 'number' ? String(x).replace('.', ',') : String(x);
+    if (/^[=+\-@\t\r]/.test(t) && typeof x !== 'number') t = "'" + t;
+    return /[";\n\r]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t;
+  };
+  const cols = mzCSV[v];
+  const linhas = [cols.map(([, h]) => cel(h)).join(';'), ...rows.map((r) => cols.map(([k]) => cel(r[k])).join(';'))];
+  let ok = true;
+  try {
+    const downloads = await claude.use('downloads');
+    if (!downloads) throw new Error('indisponível');
+    await downloads.save({ filename: v === 'bairro' ? 'bairros-selecionados.csv' : 'dps-selecionados.csv', data: '\ufeff' + linhas.join('\r\n') });
+  } catch (e) { ok = false; }
+  document.querySelectorAll('#exp-erro').forEach((p) => { p.hidden = ok; });
+}));
+mzTable('tb-bairro', 'bairro', 'ranking', 'bairro', [['posicao', 'n'], ['bairro'], ['zona'], ['final', 'pill'], ['nota', 'pill'], ['nota_mobilidade', 'pill'], ['nota_cultura', 'pill'], ['nota_emprego', 'pill'], ['nota_comercio', 'pill'], ['nota_alagamento', 'pill'], ['nota_parques', 'pill']]);
+mzTable('tb-dp', 'dp', 'seg_dp', 'codigo', [['posicao', 'n'], ['delegacia'], ['zona'], ['nota', 'pill'], ['roubos_100k', 'n'], ['roubos_noite_100k', 'n'], ['cvli_100k', 'n']]);
+
+dash.draw('zonas', (el) => {
+  const d = dash.data('por_zona');
+  if (d.status !== 'ok' || !d.data || !d.data.length) { el.textContent = d.status === 'error' ? 'Não foi possível calcular as zonas.' : '—'; return; }
+  const f = mzState.view === 'dp' ? 'nota' : mzState.metric;
+  const rows = [...d.data].sort((a, b) => b[f] - a[f]), w = el.clientWidth || 300, rowH = 28, labW = 70, valW = 36, h = rows.length * rowH;
+  const x = d3.scaleLinear().domain([0, 10]).range([0, Math.max(40, w - labW - valW)]);
+  const svg = d3.create('svg').attr('viewBox', `0 0 ${w} ${h}`).attr('height', h);
+  const g = svg.selectAll('g').data(rows).join('g').attr('transform', (r, i) => `translate(0,${i * rowH})`);
+  g.append('text').attr('x', 0).attr('y', rowH / 2).attr('dy', '0.35em').text((r) => r.zona === 'Centro' ? 'Centro' : 'Zona ' + r.zona);
+  g.append('rect').attr('x', labW).attr('y', 5).attr('height', rowH - 10).attr('rx', 3).attr('width', (r) => x(r[f])).style('fill', (r) => mzColor(r[f]));
+  g.append('text').attr('class', 'v').attr('x', (r) => labW + x(r[f]) + 6).attr('y', rowH / 2).attr('dy', '0.35em')
+    .attr('data-source', 'por_zona').attr('data-field', f).attr('data-where', (r) => 'zona=' + mzEnc(r.zona))
+    .text((r) => mzFmt('nota', r[f]));
+  el.replaceChildren(svg.node());
+});
+
+dash.draw('mapa', {
+  mount: (el) => {
+    const svg = d3.select(el).append('svg');
+    const pat = svg.append('defs').append('pattern').attr('id', 'mz-hachura').attr('patternUnits', 'userSpaceOnUse').attr('width', 6).attr('height', 6).attr('patternTransform', 'rotate(45)');
+    pat.append('line').attr('x1', 0).attr('y1', 0).attr('x2', 0).attr('y2', 6).style('stroke', 'var(--color-fg)').style('stroke-width', 1.2).style('stroke-opacity', 0.45);
+    const tip = document.createElement('div'); tip.className = 'mz-tip'; tip.hidden = true;
+    el.appendChild(tip);
+    return { svg, tip, gA: svg.append('g'), gH: svg.append('g'), gO: svg.append('g'), gS: svg.append('g') };
+  },
+  update: (el, m) => {
+    const c = mzCfg(), f = mzField();
+    const geoD = dash.data(c.geo), rowsD = dash.data(c.ds), baseD = dash.data('bairros_geo');
+    if (geoD.status !== 'ok' || rowsD.status !== 'ok' || baseD.status !== 'ok' || !geoD.data || !geoD.data.features || !Array.isArray(rowsD.data)) {
+      m.gA.selectAll('*').remove(); m.gH.selectAll('*').remove(); m.gO.selectAll('*').remove(); m.gS.selectAll('*').remove();
+      return;
+    }
+    const w = el.clientWidth || 400, h = Math.min(Math.round(w * 1.45), 780);
+    const proj = d3.geoMercator().fitSize([w, h], baseD.data);
+    const path = d3.geoPath(proj);
+    m.svg.attr('viewBox', `0 0 ${w} ${h}`).attr('width', w).attr('height', h);
+    const byKey = new Map(rowsD.data.map((r) => [String(r[c.key]), r]));
+    const feats = geoD.data.features.filter((ft) => byKey.has(String(ft.properties[c.gkey])));
+    const showTip = (ev, r) => {
+      const wrap = el.getBoundingClientRect();
+      m.tip.hidden = false;
+      m.tip.replaceChildren();
+      const t1 = document.createElement('div'); t1.textContent = r[c.name];
+      m.tip.append(t1);
+      const line = (lbl, v) => { const dv = document.createElement('div'); dv.append(lbl + ' '); const b = document.createElement('b'); b.textContent = mzFmt('nota', v); dv.append(b); m.tip.append(dv); };
+      if (mzState.view === 'bairro') {
+        line('Final', r.final);
+        if (mzState.metric !== 'final') line(mzNomes[mzState.metric].replace(/^./, (s) => s.toUpperCase()), r[mzState.metric]);
+      } else line('Segurança', r.nota);
+      const px = ev.clientX - wrap.left, py = ev.clientY - wrap.top;
+      const tw = m.tip.offsetWidth, th = m.tip.offsetHeight;
+      m.tip.style.left = Math.max(0, Math.min(wrap.width - tw, px - tw / 2)) + 'px';
+      m.tip.style.top = Math.max(0, py - th - 12) + 'px';
+    };
+    m.gA.selectAll('path.area').data(feats, (ft) => mzState.view + String(ft.properties[c.gkey])).join('path')
+      .attr('class', (ft) => { const r = byKey.get(String(ft.properties[c.gkey])); return 'area' + (mzState.zona && r.zona !== mzState.zona ? ' dim' : mzState.baixa && r[f] <= 5 ? ' baixa' : ''); })
+      .attr('d', path)
+      .style('fill', (ft) => mzColor(byKey.get(String(ft.properties[c.gkey]))[f]))
+      .on('pointermove', (ev, ft) => showTip(ev, byKey.get(String(ft.properties[c.gkey]))))
+      .on('pointerleave', () => { m.tip.hidden = true; })
+      .on('click', (ev, ft) => { mzSelect(ft.properties[c.gkey]); showTip(ev, byKey.get(String(ft.properties[c.gkey]))); });
+    const baixos = mzState.baixa ? feats.filter((ft) => { const r = byKey.get(String(ft.properties[c.gkey])); return r[f] <= 5 && !(mzState.zona && r.zona !== mzState.zona); }) : [];
+    m.gH.selectAll('path.hach').data(baixos, (ft) => mzState.view + String(ft.properties[c.gkey])).join('path').attr('class', 'hach').attr('d', path).attr('fill', 'url(#mz-hachura)');
+    const ov = mzState.view === 'dp' && mzState.overlay ? baseD.data.features : [];
+    m.gO.selectAll('path.overlay').data(ov).join('path').attr('class', 'overlay').attr('d', path);
+    const s = feats.filter((ft) => String(ft.properties[c.gkey]) === String(mzState.sel));
+    m.gS.selectAll('path.sel').data(s).join('path').attr('class', 'sel').attr('d', path);
+  },
+});
+dash.draw('int-nome', (el) => { el.textContent = mzState.view === 'bairro' && mzState.sel ? ': ' + String(mzState.sel) : ''; });
+window.mzGrade = { DX: 0.25 / (111.32 * Math.cos(23.6 * Math.PI / 180)), DY: 0.25 / 110.57 };
+dash.draw('interno', {
+  mount: (el) => {
+    const svg = d3.select(el).append('svg');
+    const tip = document.createElement('div'); tip.className = 'mz-tip'; tip.hidden = true;
+    el.appendChild(tip);
+    const defs = svg.append('defs'); const clip = defs.append('clipPath').attr('id', 'mz-int-clip'); clip.append('path');
+    return { svg, tip, clip, gQ: svg.append('g').attr('clip-path', 'url(#mz-int-clip)'), gB: svg.append('g'), gE: svg.append('g'), gH: svg.append('g') };
+  },
+  update: (el, m) => {
+    const g = dash.data('grade'), geo = dash.data('bairros_geo'), est = dash.data('estacoes');
+    const b = mzState.view === 'bairro' ? mzState.sel : null;
+    const clear = () => { [m.gQ, m.gB, m.gE, m.gH].forEach((x) => x.selectAll('*').remove()); };
+    if (!b || g.status !== 'ok' || geo.status !== 'ok' || !geo.data || !geo.data.features || !Array.isArray(g.data)) { clear(); return; }
+    const ft = geo.data.features.find((f) => f.properties.bairro === b);
+    const cells = g.data.filter((r) => r.b === b);
+    if (!ft || !cells.length) { clear(); return; }
+    const w = el.clientWidth || 400, h = el.clientHeight || 420;
+    const [[bx0, by0], [bx1, by1]] = d3.geoBounds(ft);
+    const proj = d3.geoMercator().fitExtent([[8, 8], [w - 8, h - 8]], ft);
+    const path = d3.geoPath(proj);
+    m.svg.attr('viewBox', `0 0 ${w} ${h}`).attr('width', w).attr('height', h);
+    m.clip.select('path').attr('d', path(ft));
+    const k = mzState.camada, { DX, DY } = mzGrade;
+    const box = (r) => { const [x0, y0] = proj([r.x - DX / 2, r.y + DY / 2]); const [x1, y1] = proj([r.x + DX / 2, r.y - DY / 2]); return { x: x0, y: y0, w: x1 - x0 + 0.6, h: y1 - y0 + 0.6 }; };
+    const fmt = (v) => d3.format('.1f')(v).replace('.', ',');
+    const showTip = (ev, r) => {
+      const wrap = el.getBoundingClientRect();
+      m.tip.hidden = false; m.tip.replaceChildren();
+      const line = (lbl, v) => { const dv = document.createElement('div'); dv.append(lbl + ' '); const bb = document.createElement('b'); bb.textContent = v; dv.append(bb); m.tip.append(dv); };
+      line('Média', fmt(r.media)); line('Mobilidade', fmt(r.mob)); line('Segurança', fmt(r.seg)); line('Vida a pé', fmt(r.pe));
+      line('Estação mais perto:', r.est_min + ' min a pé'); line('Roubos na rua à noite no ano:', String(r.rn));
+      const px = ev.clientX - wrap.left, py = ev.clientY - wrap.top, tw = m.tip.offsetWidth, th = m.tip.offsetHeight;
+      m.tip.style.left = Math.max(0, Math.min(wrap.width - tw, px - tw / 2)) + 'px';
+      m.tip.style.top = Math.max(0, py - th - 12) + 'px';
+      m.gH.selectAll('rect').data([box(r)]).join('rect').attr('class', 'hl').attr('x', (d) => d.x).attr('y', (d) => d.y).attr('width', (d) => d.w).attr('height', (d) => d.h);
+    };
+    m.gQ.selectAll('rect.q').data(cells, (r) => r.x + ',' + r.y).join('rect').attr('class', 'q')
+      .each(function (r) { const bx = box(r); d3.select(this).attr('x', bx.x).attr('y', bx.y).attr('width', bx.w).attr('height', bx.h); })
+      .style('fill', (r) => mzColor(r[k]))
+      .on('pointermove', showTip)
+      .on('click', showTip)
+      .on('pointerleave', () => { m.tip.hidden = true; m.gH.selectAll('*').remove(); });
+    m.gB.selectAll('path.borda').data([ft]).join('path').attr('class', 'borda').attr('d', path);
+    const pad = 0.004;
+    const pts = est.status === 'ok' && Array.isArray(est.data) ? est.data.filter((s) => s.lon >= bx0 - pad && s.lon <= bx1 + pad && s.lat >= by0 - pad && s.lat <= by1 + pad) : [];
+    m.gE.selectAll('circle.est').data(pts).join('circle').attr('class', 'est').attr('r', 4).attr('cx', (s) => proj([s.lon, s.lat])[0]).attr('cy', (s) => proj([s.lon, s.lat])[1]);
+  },
+});
+dash.onData(() => {
+  const g = dash.data('grade');
+  const has = mzState.view === 'bairro' && !!mzSelRow();
+  const temGrade = has && g.status === 'ok' && Array.isArray(g.data) && g.data.some((r) => r.b === mzState.sel);
+  const show = (sel, on) => document.querySelectorAll(sel).forEach((e) => { e.hidden = !on; });
+  show('#interno', mzState.view === 'bairro');
+  show('#int-vazio', mzState.view === 'bairro' && !mzSelRow());
+  show('#int-sem', has && g.status === 'ok' && !temGrade);
+  document.querySelectorAll('#f-camada').forEach((e) => { e.disabled = !temGrade; });
+});
+</script>
+
+</div>
+</body>
+</html>
